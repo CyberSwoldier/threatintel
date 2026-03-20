@@ -4,12 +4,11 @@
 Nimblr Threat Intelligence Dashboard — entry point.
 
 Run with:
-    streamlit run main.py
+    streamlit run app/main.py
 """
 from __future__ import annotations
 import sys, os
-# Ensure app/ is on the path when running from repo root
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "app"))
+sys.path.insert(0, os.path.dirname(__file__))
 
 import streamlit as st
 
@@ -79,7 +78,6 @@ page = st.sidebar.radio(
 from data_loader import fetch_reports, load_reports
 from config import REPORTS_FOLDER
 
-# Always attempt to sync from GitHub on first load
 with st.spinner("Syncing reports from GitHub…"):
     fetch_reports(REPORTS_FOLDER)
 
@@ -94,48 +92,10 @@ except RuntimeError as err:
         st.error(str(err))
         st.info("Go to **⚙️ Run Pipeline** in the sidebar to generate your first report.")
 
-# ── Pages ─────────────────────────────────────────────────────────────────────
 
-if page == "About":
-    _render_about()
-
-elif page == "⚙️ Run Pipeline":
-    _render_pipeline()
-
-elif not data_ok:
-    pass   # error already shown above
-
-elif page == "Dashboard":
-    from pages.dashboard import render
-    render(items, ttp_columns, country_columns)
-
-elif page == "ML Intelligence":
-    from pages.ml_intelligence import render
-    render(items, ttp_columns, country_columns)
-
-elif page == "Trends":
-    from pages.trends import render
-    render(items, ttp_columns, country_columns)
-
-# ── Footer ────────────────────────────────────────────────────────────────────
-try:
-    from sklearn.cluster import KMeans  # noqa: F401
-    ml_status = "ML Active ✅"
-except ImportError:
-    ml_status = "ML Inactive — pip install scikit-learn"
-
-st.markdown(f"""
-<div style="margin-top:50px;padding:10px;text-align:center;
-     background:linear-gradient(90deg,#ffff00,#cccc00);
-     border-radius:5px;font-weight:bold;color:#000;">
-  {ml_status} | Powered by MITRE ATT&CK |
-  Developed by <a href="https://www.linkedin.com/in/ricardopinto110993/"
-  target="_blank" style="color:#000;">Ricardo Mendes Pinto</a>
-</div>
-""", unsafe_allow_html=True)
-
-
-# ── Page renderers (defined here to keep imports clean) ───────────────────────
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE RENDERERS — defined before the routing block so they are callable
+# ═════════════════════════════════════════════════════════════════════════════
 
 def _render_pipeline() -> None:
     st.markdown('<h2 class="glow-text">⚙️ THREAT INTELLIGENCE PIPELINE</h2>', unsafe_allow_html=True)
@@ -175,27 +135,26 @@ def _render_pipeline() -> None:
         else:
             st.error("Pipeline failed — check logs above.")
 
-    # ── Scheduler section ──────────────────────────────────────────────────
     st.markdown("---")
     st.markdown('<h3 class="glow-text">Automated Scheduling</h3>', unsafe_allow_html=True)
     st.markdown("""
-    To run the pipeline automatically without keeping the dashboard open,
-    use the standalone **`daily_runner.py`** script with a cron job or systemd timer:
+To run the pipeline automatically without keeping the dashboard open,
+use the standalone **`daily_runner.py`** script with a cron job or systemd timer:
 
-    ```bash
-    # Daily at 07:00 — save locally and push to GitHub
-    0 7 * * * /usr/bin/python3 /path/to/daily_runner.py \\
-        --days 1 --email you@example.com \\
-        --countries "Sweden,Finland,Estonia,Latvia,Lithuania,Norway,Denmark"
-    ```
+```bash
+# Daily at 07:00 — save locally and push to GitHub
+0 7 * * * /usr/bin/python3 /path/to/daily_runner.py \\
+    --days 1 --email you@example.com \\
+    --countries "Sweden,Finland,Estonia,Latvia,Lithuania,Norway,Denmark"
+```
 
-    Or keep it running continuously:
-    ```bash
-    python daily_runner.py --loop --days 1
-    ```
+Or keep it running continuously:
+```bash
+python daily_runner.py --loop --days 1
+```
 
-    The dashboard will pick up new reports automatically on the next page refresh.
-    """)
+The dashboard will pick up new reports automatically on the next page refresh.
+""")
 
 
 def _render_about() -> None:
@@ -265,3 +224,46 @@ def _render_about() -> None:
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROUTING
+# ═════════════════════════════════════════════════════════════════════════════
+
+if page == "About":
+    _render_about()
+
+elif page == "⚙️ Run Pipeline":
+    _render_pipeline()
+
+elif not data_ok:
+    pass  # error already shown above
+
+elif page == "Dashboard":
+    from pages.dashboard import render
+    render(items, ttp_columns, country_columns)
+
+elif page == "ML Intelligence":
+    from pages.ml_intelligence import render
+    render(items, ttp_columns, country_columns)
+
+elif page == "Trends":
+    from pages.trends import render
+    render(items, ttp_columns, country_columns)
+
+# ── Footer ────────────────────────────────────────────────────────────────────
+try:
+    from sklearn.cluster import KMeans  # noqa: F401
+    ml_status = "ML Active ✅"
+except ImportError:
+    ml_status = "ML Inactive — pip install scikit-learn"
+
+st.markdown(f"""
+<div style="margin-top:50px;padding:10px;text-align:center;
+     background:linear-gradient(90deg,#ffff00,#cccc00);
+     border-radius:5px;font-weight:bold;color:#000;">
+  {ml_status} | Powered by MITRE ATT&CK |
+  Developed by <a href="https://www.linkedin.com/in/ricardopinto110993/"
+  target="_blank" style="color:#000;">Ricardo Mendes Pinto</a>
+</div>
+""", unsafe_allow_html=True)
